@@ -4,6 +4,7 @@ import json
 import traceback
 import threading
 import os
+import ast
 
 from . import util, util_file, usd
 
@@ -1030,7 +1031,7 @@ class SkinWeightData(MayaCustomData):
             return
 
         influence_dict = {}
-        for line_dict in map(eval, filter(None, util_file.get_file_lines(info_file))):
+        for line_dict in map(ast.literal_eval, filter(None, util_file.get_file_lines(info_file))):
             influence_dict.update(line_dict)
 
         threads = []
@@ -1760,7 +1761,7 @@ class SkinWeightData(MayaCustomData):
 
                             influence_position = cmds.xform(influence_name, q=True, ws=True, t=True)
                             d = {'position': str(influence_position)}
-                            influence_line = f"{{{influence_name}: {d}}}"
+                            influence_line = f"{{{influence_name!r}: {d}}}"
 
                         if influence_line:
                             info_lines.append(influence_line)
