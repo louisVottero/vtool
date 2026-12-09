@@ -6044,6 +6044,20 @@ def set_rotateZ_limit(transform, min_value, max_value):
                          erz=[min_bool, max_bool])
 
 
+def _internal_to_ui_distance(value):
+    """
+    Convert a distance from internal units to UI units.
+    """
+    return om.MDistance(value, om.MDistance.internalUnit()).asUnits(om.MDistance.uiUnit())
+
+
+def _ui_to_internal_distance(value):
+    """
+    Convert a distance from UI units to internal units.
+    """
+    return om.MDistance(value, om.MDistance.uiUnit()).asUnits(om.MDistance.internalUnit())
+
+
 def orig_matrix_match(transform, destination_transform):
     """
     This command is to be used for space switching.
@@ -6059,7 +6073,7 @@ def orig_matrix_match(transform, destination_transform):
     parent_inverse_matrix = cmds.getAttr('%s.parentInverseMatrix' % transform)
     rotate_order = cmds.getAttr('%s.rotateOrder' % transform)
 
-    rotate_pivot = cmds.getAttr('%s.rotatePivot' % transform)[0]
+    rotate_pivot = [_ui_to_internal_distance(value) for value in cmds.getAttr('%s.rotatePivot' % transform)[0]]
 
     orig_dest_matrix = cmds.getAttr('%s.origMatrix' % destination_transform)
     dest_matrix = cmds.getAttr('%s.worldMatrix' % destination_transform)
@@ -6086,7 +6100,7 @@ def orig_matrix_match(transform, destination_transform):
     transform_matrix = om.MTransformationMatrix(new_matrix)
     transform_matrix.reorderRotation(rotate_order + 1)
 
-    values = transform_matrix.translation(om.MSpace.kWorld)
+    values = om.MVector([_internal_to_ui_distance(value) for value in transform_matrix.translation(om.MSpace.kWorld)])
     try:
         cmds.setAttr('%s.translateX' % transform, values.x)
     except:
@@ -6142,7 +6156,7 @@ def set_matrix(matrix_16_values, transform, rotate_order=None):
     if rotate_order:
         transform_matrix.reorderRotation(rotate_order + 1)
 
-    values = transform_matrix.translation(om.MSpace.kWorld)
+    values = om.MVector([_internal_to_ui_distance(value) for value in transform_matrix.translation(om.MSpace.kWorld)])
     try:
         cmds.setAttr('%s.translateX' % transform, values.x)
     except:
