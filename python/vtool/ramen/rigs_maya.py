@@ -648,6 +648,10 @@ class MayaUtilRig(MayaUtil):
 
             attr.store_world_matrix_to_attribute(control, skip_if_exists=True)
 
+    def _create_rig_size(self):
+        transform1 = str(self._controls[0])
+        attr.build_size_attribute(transform1, 'rigSize')
+
     def _set_controls(self):
 
         for control in self._controls:
@@ -779,6 +783,7 @@ class MayaUtilRig(MayaUtil):
         attr.fill_multi_message(self.set, 'joint', joints)
 
         self._build_rig(joints)
+        self._create_rig_size()
 
         for control in self._controls:
             space.zero_out(control)
@@ -1180,9 +1185,6 @@ class MayaIkRig(MayaUtilRig):
             pole_position = self._get_pole_vector_position(orig_joints)
             cmds.xform(self._controls[1], ws=True, t=pole_position)
 
-        print(self._controls)
-        space.build_distance(self._controls[0], self._controls[-1], self.get_name('distance'))
-
     def _create_setup_group(self):
         group = cmds.group(n=self.get_name('setup'), em=True)
         cmds.setAttr('%s.inheritsTransform' % group, 0)
@@ -1244,7 +1246,20 @@ class MayaIkRig(MayaUtilRig):
         #    cmds.parent(xform, elbow_lock.soft_locator)
         #    cmds.parent(elbow_lock.soft_locator, self.setup_group)
 
-    def _attach_ik(self, joints):
+    def _create_distance(self):
+
+        transform1 = str(self._controls[0])
+        transform2 = str(self._controls[-1])
+        distance = space.build_distance(transform1, transform2, self.get_name('distance'))
+
+        cmds.addAttr(transform1, ln = 'distance')
+
+        mult = attr.connect_multiply(f'{distance}.distance', f'{transform1}.distance')
+        cmds.setAttr(f'{mult}.operation', 2)
+
+        cmds.connectAttr(f'{transform1}.rigSizeX', f'{mult}.input2X')
+
+    def _attach_ik(self):
         loc_ik = cmds.spaceLocator(n=self.get_name('loc', 'ik'))[0]
         cmds.hide(loc_ik + 'Shape')
         space.MatchSpace(self._ik_joints[-1], loc_ik).translation_rotation()
@@ -1273,8 +1288,10 @@ class MayaIkRig(MayaUtilRig):
 
         self._ik_transform = [ik_handle, loc_ik]
 
+              
+
     def _attach(self, joints):
-        self._attach_ik(joints)
+        self._attach_ik()
 
         self.rig.attr.set('ik', self._ik_transform)
 
@@ -1297,6 +1314,8 @@ class MayaIkRig(MayaUtilRig):
                     attr.connect_message(joints[2], sub, 'rigged_to')
 
         attr.connect_message(joints[2], self._controls[2].name, 'rigged_to')
+
+        
 
     def _attach_switch(self, joints):
         super(MayaIkRig, self)._attach_switch(joints)
@@ -1323,7 +1342,7 @@ class MayaIkRig(MayaUtilRig):
         cmds.parent(ik_chain_group, group)
         cmds.parent(group, self._controls[0])
 
-        self._create_pole_line(joints)
+        self._create_pole_line(joints)        
 
         return self._controls
 
@@ -1337,6 +1356,11 @@ class MayaIkRig(MayaUtilRig):
 
             pole_control.shape = pole_vector_shape
             pole_control.scale_shape(.5, .5, .5)
+
+    def build(self):
+        super().build()
+
+        self._create_distance()
 
 
 class MayaSplineIkRig(MayaUtilRig):
@@ -2443,6 +2467,7 @@ class MayaIkQuadrupedRig(MayaIkRig):
         cmds.parent(control, self._controls[-1])
 
         space.create_xform_group_zeroed(control, 'driver')
+
         attr.hide_scale(control)
         attr.hide_translate(control)
 
@@ -2503,7 +2528,7 @@ class MayaIkQuadrupedRig(MayaIkRig):
 
         return ik_chain_group
 
-    def _attach_ik(self, joints):
+    def _attach_ik(self):
         loc_ik = cmds.spaceLocator(n=self.get_name('loc', 'ik'))[0]
         cmds.hide(loc_ik + 'Shape')
         space.MatchSpace(self._ik_joints[-1], loc_ik).translation_rotation()
@@ -2546,7 +2571,18 @@ class MayaIkQuadrupedRig(MayaIkRig):
         cmds.parent(loc_ik, ik_control)
 
         cmds.poleVectorConstraint(self._controls[1], ik_handle)
-        cmds.poleVectorConstraint(joints[1], top_ik_handle)
+        
+        joints = self._ik_joints
+        loc = cmds.spaceLocator(n = self.get_name('loc_top_pole'))[0]
+        pole_position = space.get_polevector_4_joint_at_offset(joints[0],
+                                                               joints[1],
+                                                               joints[2],
+                                                               joints[3],
+                                                               0.1)        
+        cmds.xform(loc, ws = True, t = pole_position)
+        cmds.parent(loc, self._ik_joints[1])
+        pole_const = cmds.poleVectorConstraint(loc, top_ik_handle)[0]
+
         cmds.orientConstraint(loc_ik, self._ik_joints[-1], mo=True)
 
         cmds.parent(top_ik_handle, self._ik_joints_btm[0])
@@ -2558,10 +2594,8 @@ class MayaIkQuadrupedRig(MayaIkRig):
         cmds.parent(btm_ik_handle, self.control_ankle)
 
         driver = space.get_xform_group(self.control_ankle, 'driver')
-        space.MatchSpace(self._ik_joints[-2],
-                         driver).rotate_scale_pivot_to_translation()
 
-        cmds.parentConstraint(self._ik_joints[-2], driver, mo=True)
+        space.attach(self._ik_joints[-2], driver)
 
         self._ik_transform = [ik_handle, loc_ik]
 
@@ -3324,3 +3358,28 @@ class MayaSpaceSwitch(MayaAnchor):
 
             parent_inc += 1
 
+
+def build_distance(transform1, transform2, name=''):
+    """
+    Create and connect a distanceBetween utility node to measure the world-space 
+    distance between two transforms.
+
+    Args:
+        transform1 (str): Name of the first transform node.
+        transform2 (str): Name of the second transform node.
+        name (str, optional): Custom descriptor for the created node. If omitted, 
+            defaults to '<transform1_basename>_<transform2_basename>'.
+
+    Returns:
+        str: The name of the newly created distanceBetween node.
+    """
+    if not name:
+        name = f'{core.get_basename(transform1)}_{core.get_basename(transform2)}'
+
+    distance_between = cmds.createNode('distanceBetween',
+                                       n=core.inc_name(f'distanceBetween_{name}'))
+
+    cmds.connectAttr(f'{transform1}.worldMatrix[0]', f'{distance_between}.inMatrix1')
+    cmds.connectAttr(f'{transform2}.worldMatrix[0]', f'{distance_between}.inMatrix2')
+
+    return distance_between

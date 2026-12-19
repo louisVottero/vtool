@@ -4467,7 +4467,6 @@ def remap_multiple(attr_node, description, target_nodes, target_attr_name, keyab
 
         inc += 1
 
-
 def build_size_attribute(transform, name='size'):
     """Add a world-scale compound attribute to a transform node.
 
@@ -4484,16 +4483,16 @@ def build_size_attribute(transform, name='size'):
     nicename = core.get_basename(transform)
     axes = ('X', 'Y', 'Z')
     if not cmds.attributeQuery(name, node=transform, exists=True):
-        cmds.addAttr(transform, ln=name, at='double3', k=True)
+        cmds.addAttr(transform, ln=name, at='double3', k=False)
         for axis in axes:
-            cmds.addAttr(transform, ln=f'{name}{axis}', at='double', p=name, k=True, dv=1.0,)
+            cmds.addAttr(transform, ln=f'{name}{axis}', at='double', p=name, k=False, dv=1.0,)
 
     decompose = cmds.createNode('decomposeMatrix', n=core.inc_name(f'{nicename}_decompose_scale'))
 
-    cmds.connectAttr(f'{transform}.worldMatrix' % transform, f'{decompose}.inputMatrix')
+    cmds.connectAttr(f'{transform}.worldMatrix', f'{decompose}.inputMatrix')
     for axis in axes:
         cmds.connectAttr(
             f'{decompose}.outputScale{axis}',
             f'{transform}.{name}{axis}',
             f=True,
-        )
+        )           

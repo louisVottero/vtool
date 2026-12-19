@@ -6604,5 +6604,4 @@ def build_distance(transform1, transform2, name=''):
     cmds.connectAttr(f'{transform1}.worldMatrix[0]', f'{distance_between}.inMatrix1')
     cmds.connectAttr(f'{transform2}.worldMatrix[0]', f'{distance_between}.inMatrix2')
 
-    return distance_between
-
+    return distance_between      
