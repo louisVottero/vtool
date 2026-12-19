@@ -1104,7 +1104,7 @@ class MayaIkRig(MayaUtilRig):
     def _create_pole_line(self, joints):
         joint_count = len(joints)
 
-        if joint_count == 3:
+        if joint_count >= 3:
             rig_line = rigs_util.RiggedLine(joints[1],
                                             self._controls[1],
                                             self.get_name('line')).create()
@@ -1180,6 +1180,9 @@ class MayaIkRig(MayaUtilRig):
             pole_position = self._get_pole_vector_position(orig_joints)
             cmds.xform(self._controls[1], ws=True, t=pole_position)
 
+        print(self._controls)
+        space.build_distance(self._controls[0], self._controls[-1], self.get_name('distance'))
+
     def _create_setup_group(self):
         group = cmds.group(n=self.get_name('setup'), em=True)
         cmds.setAttr('%s.inheritsTransform' % group, 0)
@@ -1241,7 +1244,7 @@ class MayaIkRig(MayaUtilRig):
         #    cmds.parent(xform, elbow_lock.soft_locator)
         #    cmds.parent(elbow_lock.soft_locator, self.setup_group)
 
-    def _attach_ik(self):
+    def _attach_ik(self, joints):
         loc_ik = cmds.spaceLocator(n=self.get_name('loc', 'ik'))[0]
         cmds.hide(loc_ik + 'Shape')
         space.MatchSpace(self._ik_joints[-1], loc_ik).translation_rotation()
@@ -1271,7 +1274,7 @@ class MayaIkRig(MayaUtilRig):
         self._ik_transform = [ik_handle, loc_ik]
 
     def _attach(self, joints):
-        self._attach_ik()
+        self._attach_ik(joints)
 
         self.rig.attr.set('ik', self._ik_transform)
 
@@ -1342,6 +1345,8 @@ class MayaSplineIkRig(MayaUtilRig):
 
         scale_compensate_node, blend_length = self._create_scale_compensate_node(
             control, arc_len_node)
+
+        cmds.connectAttr(f'{control}.rigSizeX', f'{scale_compensate_node}.input2X')
 
         motion_paths = []
 
@@ -1619,6 +1624,10 @@ class MayaSplineIkRig(MayaUtilRig):
                     cmds.parentConstraint(buffer_group, joint, mo=True)
 
             ribbon_follows.append(nurb_follow)
+
+            cmds.connectAttr(f'{self._controls[0]}.rigSizeX', f'{rivet}.scaleX')
+            cmds.connectAttr(f'{self._controls[0]}.rigSizeX', f'{rivet}.scaleY')
+            cmds.connectAttr(f'{self._controls[0]}.rigSizeX', f'{rivet}.scaleZ')
 
         return rivets, ribbon_follows
 
@@ -2494,7 +2503,7 @@ class MayaIkQuadrupedRig(MayaIkRig):
 
         return ik_chain_group
 
-    def _attach_ik(self):
+    def _attach_ik(self, joints):
         loc_ik = cmds.spaceLocator(n=self.get_name('loc', 'ik'))[0]
         cmds.hide(loc_ik + 'Shape')
         space.MatchSpace(self._ik_joints[-1], loc_ik).translation_rotation()
@@ -2537,7 +2546,7 @@ class MayaIkQuadrupedRig(MayaIkRig):
         cmds.parent(loc_ik, ik_control)
 
         cmds.poleVectorConstraint(self._controls[1], ik_handle)
-        cmds.poleVectorConstraint(self._controls[1], top_ik_handle)
+        cmds.poleVectorConstraint(joints[1], top_ik_handle)
         cmds.orientConstraint(loc_ik, self._ik_joints[-1], mo=True)
 
         cmds.parent(top_ik_handle, self._ik_joints_btm[0])

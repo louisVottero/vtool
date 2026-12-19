@@ -4466,3 +4466,34 @@ def remap_multiple(attr_node, description, target_nodes, target_attr_name, keyab
             cmds.setAttr(attr_dict['end'][1], target_value)
 
         inc += 1
+
+
+def build_size_attribute(transform, name='size'):
+    """Add a world-scale compound attribute to a transform node.
+
+    Creates a compound ``double3`` attribute (with X, Y, Z child attributes) on
+    the given transform and drives its values from the transform's world-space
+    scale using a ``decomposeMatrix`` utility node.
+
+    Args:
+        transform (str): Name of the Maya transform node to receive the attribute.
+
+    Returns:
+        str: Name of the created ``decomposeMatrix`` node.
+    """
+    nicename = core.get_basename(transform)
+    axes = ('X', 'Y', 'Z')
+    if not cmds.attributeQuery(name, node=transform, exists=True):
+        cmds.addAttr(transform, ln=name, at='double3', k=True)
+        for axis in axes:
+            cmds.addAttr(transform, ln=f'{name}{axis}', at='double', p=name, k=True, dv=1.0,)
+
+    decompose = cmds.createNode('decomposeMatrix', n=core.inc_name(f'{nicename}_decompose_scale'))
+
+    cmds.connectAttr(f'{transform}.worldMatrix' % transform, f'{decompose}.inputMatrix')
+    for axis in axes:
+        cmds.connectAttr(
+            f'{decompose}.outputScale{axis}',
+            f'{transform}.{name}{axis}',
+            f=True,
+        )
