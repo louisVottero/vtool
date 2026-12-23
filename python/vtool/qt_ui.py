@@ -292,6 +292,7 @@ class BasicButton(qt.QPushButton):
         ideal_width = util.scale_dpi(400)
         self.setMinimumWidth(util.scale_dpi(20))
         self.setMaximumWidth(ideal_width)
+        self.setMinimumHeight(util.scale_dpi(10))
         if type(text) == str:
             font = self.font()
             metrics = qt.QFontMetricsF(font)
@@ -7445,12 +7446,8 @@ def get_file(directory, parent=None, file_extension_string=''):
         return result[0]
 
 
-def get_folder(directory, parent=None, show_files=False):
+def get_folder(directory, parent=None):
     file_dialog = qt.QFileDialog(parent)
-
-    if show_files:
-        file_dialog.setFileMode(qt.QFileDialog.DirectoryOnly)
-        file_dialog.setOption(qt.QFileDialog.ShowDirsOnly, False)
 
     if directory:
         file_dialog.setDirectory(directory)

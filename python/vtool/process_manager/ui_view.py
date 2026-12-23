@@ -1722,7 +1722,7 @@ class ProcessItem(qt.QTreeWidgetItem):
     def setText(self, column, text):
 
         if util.in_maya:
-            text = '  ' + text
+            text = '\t' + text
         super(ProcessItem, self).setText(column, text)
 
     def text(self, column):

@@ -450,7 +450,7 @@ class CodeTabGroup(SettingGroup):
         self.add_setting(self.expand_tab)
         self.expand_tab.changed.connect(self._set_expand_tab)
 
-        self.editor_directory_widget = ExecutableWidget('External Editor')
+        self.editor_directory_widget = GetExecutableWidget('External Editor')
         self.editor_directory_widget.set_setting_name('external_editor')
 
         self.code_text_size = IntSettingWidget('Code Text Size', 'code text size')
@@ -551,28 +551,65 @@ class BatchGroup(qt_ui.Group):
 
     def __init__(self):
         self.settings = None
-        super(BatchGroup, self).__init__('Batch Settings')
+        super(BatchGroup, self).__init__('DCC Settings')
 
     def _build_widgets(self):
         super(BatchGroup, self)._build_widgets()
 
         maya_label = qt.QLabel('Maya Paths')
-        self.maya_windows = ExecutableWidget('Windows\t')
+        self.maya_windows = GetDirectoryWidget('Windows\t')
+        self.maya_linux = GetDirectoryWidget('Linux\t\t')
         self.maya_windows.set_setting_name('maya_path_windows')
-
-        self.maya_linux = ExecutableWidget('Linux\t\t')
         self.maya_linux.set_setting_name('maya_path_linux')
+        launch_maya = qt_ui.BasicButton('Launch Maya')
+        launch_maya.clicked.connect(self._launch_maya)
+
+        houdini_label = qt.QLabel('Houdini Paths')
+        self.houdini_windows = GetDirectoryWidget('Windows\t')
+        self.houdini_linux = GetDirectoryWidget('Linux\t\t')
+        self.houdini_windows.set_setting_name('houdini_path_windows')
+        self.houdini_linux.set_setting_name('houdini_path_linux')
+        launch_houdini = qt_ui.BasicButton('Launch Houdini')
+        launch_houdini.clicked.connect(self._launch_houdini)
+
+        blender_label = qt.QLabel('Blender Paths')
+        self.blender_windows = GetDirectoryWidget('Windows\t')
+        self.blender_linux = GetDirectoryWidget('Linux\t\t')
+        self.blender_windows.set_setting_name('blender_path_windows')
+        self.blender_linux.set_setting_name('blender_path_linux')
+        launch_blender = qt_ui.BasicButton('Launch Blender')
+        launch_blender.clicked.connect(self._launch_blender)
 
         unreal_label = qt.QLabel('Unreal Paths')
-        self.unreal_windows = ExecutableWidget('Windows\t')
+        self.unreal_windows = GetDirectoryWidget('Windows\t')
+        self.unreal_linux = GetDirectoryWidget('Linux\t\t')
         self.unreal_windows.set_setting_name('unreal_path_windows')
+        self.unreal_linux.set_setting_name('unreal_path_linux')
+        launch_unreal = qt_ui.BasicButton('Launch Unreal')
+        launch_unreal.clicked.connect(self._launch_unreal)
 
         self.main_layout.addWidget(maya_label)
         self.main_layout.addWidget(self.maya_windows)
         self.main_layout.addWidget(self.maya_linux)
-
+        self.main_layout.addWidget(launch_maya)
+        
+        self.main_layout.addSpacing(util.scale_dpi(10))
         self.main_layout.addWidget(unreal_label)
         self.main_layout.addWidget(self.unreal_windows)
+        self.main_layout.addWidget(self.unreal_linux)
+        self.main_layout.addWidget(launch_unreal)
+
+        self.main_layout.addSpacing(util.scale_dpi(10))
+        self.main_layout.addWidget(houdini_label)
+        self.main_layout.addWidget(self.houdini_windows)
+        self.main_layout.addWidget(self.houdini_linux)
+        self.main_layout.addWidget(launch_houdini)
+
+        self.main_layout.addSpacing(util.scale_dpi(10))
+        self.main_layout.addWidget(blender_label)
+        self.main_layout.addWidget(self.blender_windows)
+        self.main_layout.addWidget(self.blender_linux)
+        self.main_layout.addWidget(launch_blender)
 
     def set_settings(self, settings):
         self.settings = settings
@@ -580,6 +617,22 @@ class BatchGroup(qt_ui.Group):
         self.maya_windows.set_settings_inst(self.settings)
         self.maya_linux.set_settings_inst(self.settings)
         self.unreal_windows.set_settings_inst(self.settings)
+        self.houdini_windows.set_settings_inst(self.settings)
+        self.houdini_linux.set_settings_inst(self.settings)
+        self.blender_windows.set_settings_inst(self.settings)
+        self.blender_linux.set_settings_inst(self.settings)
+
+    def _launch_maya(self):
+        util_file.launch_settings_maya()
+
+    def _launch_houdini(self):
+        util_file.launch_settings_houdini()
+
+    def _launch_blender(self):
+        util_file.launch_settings_blender()
+
+    def _launch_unreal(self):
+        util_file.launch_settings_unreal()
 
 
 class ShotgunGroup(qt_ui.Group):
@@ -835,17 +888,68 @@ class DeadlineGroup(qt_ui.Group):
         self._get_deadline_department()
 
 
-class ExecutableWidget(qt_ui.GetDirectoryWidget):
+class GetDirectoryWidget(qt_ui.GetDirectoryWidget):
 
     def __init__(self, title, parent=None):
+        super().__init__(parent)
 
-        super(ExecutableWidget, self).__init__(parent)
-
-        self.directory_browse_button.setText('Load Executable')
+        self.directory_browse_button.setText(self._button_text())
         self.set_label(title)
 
         self.settings = None
         self.setting_name = None
+
+    def _text_edited(self, text):
+        super()._text_edited(text)
+
+        if self.settings:
+            if util_file.is_dir(text):
+                self.settings.set(self.setting_name, str(text))
+
+    def _button_text(self):
+        return 'Set'
+
+    def _browser(self):
+
+        filename = qt_ui.get_folder(self.get_directory() , self)
+
+        if filename:
+
+            if util_file.is_file(filename):
+                filename = util_file.get_dirname(filename)
+
+            if util_file.is_dir(filename):
+                filename = util_file.fix_slashes(filename)
+                self.directory_edit.setText(filename)
+                self.directory_changed.emit(filename)
+                if self.settings:
+                    if util_file.is_dir(str(filename)):
+                        self.settings.set(self.setting_name, str(filename))
+
+    def set_setting_name(self, setting_name):
+        self.setting_name = setting_name
+
+    def set_settings_inst(self, settings):
+
+        self.settings = settings
+
+        if self.settings.has_setting(self.setting_name):
+            value = self.settings.get(self.setting_name)
+            if util_file.is_dir(value):
+                self.set_directory(value)
+
+
+class GetExecutableWidget(GetDirectoryWidget):
+
+    def _text_edited(self, text):
+        super()._text_edited(text)
+
+        if self.settings:
+            if util_file.is_file(text):
+                self.settings.set(self.setting_name, str(text))
+
+    def _button_text(self):
+        return 'Load Executable'
 
     def _browser(self):
 
@@ -860,16 +964,6 @@ class ExecutableWidget(qt_ui.GetDirectoryWidget):
                 if self.settings:
                     if util_file.is_file(str(filename)):
                         self.settings.set(self.setting_name, str(filename))
-
-    def _text_edited(self, text):
-        super(ExecutableWidget, self)._text_edited(text)
-
-        if self.settings:
-            if util_file.is_file(text):
-                self.settings.set(self.setting_name, str(text))
-
-    def set_setting_name(self, setting_name):
-        self.setting_name = setting_name
 
     def set_settings_inst(self, settings):
 

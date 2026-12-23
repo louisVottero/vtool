@@ -2034,6 +2034,98 @@ def get_vetala_settings_inst():
 
     return settings
 
+
+def get_settings_maya():
+    """
+    Get the settings file for maya.
+
+    Returns:
+        SettingsFile: The settings file instance.
+    """
+
+    settings = get_vetala_settings_inst()
+
+    if util.is_windows():
+        maya_path = settings.get('maya_path_windows')
+        maya_exec = 'maya.exe'
+
+    if util.is_linux():
+        maya_path = settings.get('maya_path_linux')
+        maya_exec = 'maya'
+
+    maya_path = join_path(maya_path, maya_exec)
+
+    return maya_path
+
+
+def get_settings_houdini():
+    """
+    Get the settings file for houdini.
+
+    Returns:
+        SettingsFile: The settings file instance.
+    """
+
+    settings = get_vetala_settings_inst()
+
+    if util.is_windows():
+        houdini_path = settings.get('houdini_path_windows')
+        houdini_exec = 'houdini.exe'
+
+    if util.is_linux():
+        houdini_path = settings.get('houdini_path_linux')
+        houdini_exec = 'houdini'
+
+    houdini_path = join_path(houdini_path, houdini_exec)
+
+    return houdini_path
+
+
+def get_settings_blender():
+    """
+    Get the settings file for blender.
+
+    Returns:
+        SettingsFile: The settings file instance.
+    """
+
+    settings = get_vetala_settings_inst()
+
+    if util.is_windows():
+        blender_path = settings.get('blender_path_windows')
+        blender_exec = 'blender.exe'
+
+    if util.is_linux():
+        blender_path = settings.get('blender_path_linux')
+        blender_exec = 'blender'
+
+    blender_path = join_path(blender_path, blender_exec)
+
+    return blender_path
+
+
+def get_settings_unreal():
+    """
+    Get the settings file for unreal.
+
+    Returns:
+        SettingsFile: The settings file instance.
+    """
+
+    settings = get_vetala_settings_inst()
+
+    if util.is_windows():
+        unreal_path = settings.get('unreal_path_windows')
+        unreal_exec = 'UnrealEditor.exe'
+
+    if util.is_linux():
+        unreal_path = settings.get('unreal_path_linux')
+        unreal_exec = 'UnrealEditor'
+
+    unreal_path = join_path(unreal_path, unreal_exec)
+
+    return unreal_path
+
 #---- edit
 
 
@@ -3147,6 +3239,15 @@ def open_website(url):
 def get_unreal_batch():
     path_to_exe = sys.executable
     path = get_dirname(path_to_exe)
+
+    if not is_dir(path):
+        settings_inst = get_vetala_settings_inst()
+
+        if util.is_windows():
+            path = settings_inst.get('unreal_path_windows')
+        if util.is_linux():
+            path = settings_inst.get('unreal_path_linux')
+
     if not path:
         return
 
@@ -3171,6 +3272,14 @@ def get_maya_batch():
     path_to_exe = sys.executable
     path = get_dirname(path_to_exe)
 
+    if not is_dir(path):
+        settings_inst = get_vetala_settings_inst()
+
+        if util.is_windows():
+            path = settings_inst.get('maya_path_windows')
+        if util.is_linux():
+            path = settings_inst.get('maya_path_linux')
+
     if not path:
         return
 
@@ -3180,14 +3289,6 @@ def get_maya_batch():
         mayapy_file = 'mayapy'
 
     mayapy_path = f'{path}/{mayapy_file}'
-
-    if not is_file(mayapy_path):
-        settings_inst = get_vetala_settings_inst()
-
-        if util.is_windows():
-            mayapy_path = settings_inst.get('maya_path_windows')
-        if util.is_linux():
-            mayapy_path = settings_inst.get('maya_path_linux')
 
     if is_file(mayapy_path):
         return mayapy_path
@@ -3300,6 +3401,79 @@ def launch_nuke(version, command=None):
             os.system('start "nuke" "%s" "%s"' % (path, command))
         else:
             os.system('start "nuke" "%s"' % path)
+
+"""
+def launch_settings_maya():
+
+    maya_exec = get_settings_maya()
+    print(f'maya exec: {maya_exec}')
+
+    subprocess.Popen([maya_exec], shell=False)
+"""
+
+
+def prep_env_for_dcc():
+    env = os.environ.copy()
+    for var in (
+        'PYTHONHOME',
+        'PYTHONPATH',
+        'LD_LIBRARY_PATH',
+        'DYLD_LIBRARY_PATH',
+        'QT_PLUGIN_PATH',
+        'QML2_IMPORT_PATH',
+    ):
+        env.pop(var, None)
+
+    return env
+
+
+def launch_settings_maya():
+    maya_exec = get_settings_maya()
+
+    if not maya_exec or not os.path.exists(maya_exec):
+        return
+
+    env = prep_env_for_dcc()
+    kwargs = {'env': env}
+
+    subprocess.Popen([maya_exec], **kwargs)
+
+
+def launch_settings_houdini():
+    houdini_exec = get_settings_houdini()
+
+    if not houdini_exec or not os.path.exists(houdini_exec):
+        return
+
+    env = prep_env_for_dcc()
+    kwargs = {'env': env}
+
+    subprocess.Popen([houdini_exec], **kwargs)
+
+
+def launch_settings_blender():
+    blender_exec = get_settings_blender()
+
+    if not blender_exec or not os.path.exists(blender_exec):
+        return
+
+    env = prep_env_for_dcc()
+    kwargs = {'env': env}
+
+    subprocess.Popen([blender_exec], **kwargs)
+
+
+def launch_settings_unreal():
+    unreal_exec = get_settings_unreal()
+
+    if not unreal_exec or not os.path.exists(unreal_exec):
+        print('path to unreal not found: %s' % unreal_exec)
+        return
+
+    env = prep_env_for_dcc()
+    kwargs = {'env': env}
+
+    subprocess.Popen([unreal_exec], **kwargs)
 
 
 def run_ffmpeg():
