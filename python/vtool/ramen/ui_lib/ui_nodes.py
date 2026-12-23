@@ -7072,6 +7072,8 @@ def get_nodes_at_depth(nodes, depth_dict=None):
 @util_ramen.decorator_auto_compile_off
 @util_ramen.decorator_undo('Handle Eval')
 def handle_unreal_evaluation(nodes):
+    if not in_unreal:
+        return
     if not unreal_lib.graph.get_current_control_rig():
         return
 

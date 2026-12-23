@@ -6593,3 +6593,29 @@ def blend_matrix_switch(blend_matrix_node,
             if not attr.is_connected('%s.target[%s].weight' % (node, index)):
                 cmds.connectAttr('%s.outColorR' % condition,
                                  '%s.target[%s].weight' % (node, index))
+
+
+def build_distance(transform1, transform2, name=''):
+    """
+    Create and connect a distanceBetween utility node to measure the world-space 
+    distance between two transforms.
+
+    Args:
+        transform1 (str): Name of the first transform node.
+        transform2 (str): Name of the second transform node.
+        name (str, optional): Custom descriptor for the created node. If omitted, 
+            defaults to '<transform1_basename>_<transform2_basename>'.
+
+    Returns:
+        str: The name of the newly created distanceBetween node.
+    """
+    if not name:
+        name = f'{core.get_basename(transform1)}_{core.get_basename(transform2)}'
+
+    distance_between = cmds.createNode('distanceBetween',
+                                       n=core.inc_name(f'distanceBetween_{name}'))
+
+    cmds.connectAttr(f'{transform1}.worldMatrix[0]', f'{distance_between}.inMatrix1')
+    cmds.connectAttr(f'{transform2}.worldMatrix[0]', f'{distance_between}.inMatrix2')
+
+    return distance_between      
